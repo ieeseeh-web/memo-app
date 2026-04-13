@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>메모장</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f2f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #2c3e50;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    header h1 {
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+
+    #new-btn {
+      background: #3498db;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    #new-btn:hover {
+      background: #2980b9;
+    }
+
+    .app {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: white;
+      border-right: 1px solid #dde1e7;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .search-box {
+      padding: 12px;
+      border-bottom: 1px solid #dde1e7;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #dde1e7;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: #3498db;
+    }
+
+    #memo-list {
+      flex: 1;
+      overflow-y: auto;
+      list-style: none;
+    }
+
+    #memo-list li {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f0f2f5;
+      cursor: pointer;
+      transition: background 0.15s;
+      position: relative;
+    }
+
+    #memo-list li:hover {
+      background: #f7f9fc;
+    }
+
+    #memo-list li.active {
+      background: #eaf4fd;
+      border-left: 3px solid #3498db;
+    }
+
+    .memo-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #2c3e50;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .memo-preview {
+      font-size: 0.78rem;
+      color: #7f8c8d;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .memo-date {
+      font-size: 0.72rem;
+      color: #aab;
+      margin-top: 4px;
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #c0392b;
+      cursor: pointer;
+      font-size: 1rem;
+      opacity: 0;
+      transition: opacity 0.15s;
+      padding: 4px 6px;
+      border-radius: 4px;
+    }
+
+    #memo-list li:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .delete-btn:hover {
+      background: #fdecea;
+    }
+
+    /* Editor */
+    .editor {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: white;
+    }
+
+    .editor-toolbar {
+      padding: 12px 20px;
+      border-bottom: 1px solid #dde1e7;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #memo-title-input {
+      flex: 1;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border: none;
+      outline: none;
+      color: #2c3e50;
+      background: transparent;
+    }
+
+    #memo-title-input::placeholder {
+      color: #bdc3c7;
+    }
+
+    #save-btn {
+      background: #27ae60;
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    #save-btn:hover {
+      background: #219a52;
+    }
+
+    #memo-body {
+      flex: 1;
+      padding: 20px;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: #34495e;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+    }
+
+    #memo-body::placeholder {
+      color: #bdc3c7;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #bdc3c7;
+      gap: 12px;
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      opacity: 0.4;
+    }
+
+    .empty-state p {
+      font-size: 0.95rem;
+    }
+
+    .count {
+      padding: 8px 16px;
+      font-size: 0.75rem;
+      color: #95a5a6;
+      border-top: 1px solid #f0f2f5;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #2c3e50;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>메모장</h1>
+  <button id="new-btn">+ 새 메모</button>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="search-box">
+      <input type="text" id="search-input" placeholder="메모 검색..." />
+    </div>
+    <ul id="memo-list"></ul>
+    <div class="count" id="memo-count"></div>
+  </aside>
+
+  <main class="editor" id="editor-area">
+    <div class="empty-state" id="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M16.862 3.487a2.25 2.25 0 113.182 3.182L7.5 19.213l-4.5 1.5 1.5-4.5L16.862 3.487z"/>
+      </svg>
+      <p>메모를 선택하거나 새로 만드세요</p>
+    </div>
+
+    <div id="editor-form" style="display:none; flex-direction:column; flex:1;">
+      <div class="editor-toolbar">
+        <input id="memo-title-input" type="text" placeholder="제목 없음" maxlength="100" />
+        <button id="save-btn">저장</button>
+      </div>
+      <textarea id="memo-body" placeholder="내용을 입력하세요..."></textarea>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'memos_v1';
+
+  let memos = [];
+  let currentId = null;
+
+  function loadMemos() {
+    try {
+      memos = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+      memos = [];
+    }
+  }
+
+  function saveMemos() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+  }
+
+  function generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const diff = (now - d) / 1000;
+    if (diff < 60) return '방금 전';
+    if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
+    return d.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+  }
+
+  function renderList(filter = '') {
+    const list = document.getElementById('memo-list');
+    const count = document.getElementById('memo-count');
+    const lower = filter.toLowerCase();
+
+    const filtered = memos.filter(m =>
+      m.title.toLowerCase().includes(lower) ||
+      m.body.toLowerCase().includes(lower)
+    );
+
+    list.innerHTML = '';
+    filtered.forEach(memo => {
+      const li = document.createElement('li');
+      if (memo.id === currentId) li.classList.add('active');
+
+      const preview = memo.body.replace(/\n/g, ' ').trim();
+
+      li.innerHTML = `
+        <div class="memo-title">${escapeHtml(memo.title) || '제목 없음'}</div>
+        <div class="memo-preview">${escapeHtml(preview) || '내용 없음'}</div>
+        <div class="memo-date">${formatDate(memo.updatedAt)}</div>
+        <button class="delete-btn" data-id="${memo.id}" title="삭제">&#10005;</button>
+      `;
+
+      li.addEventListener('click', (e) => {
+        if (e.target.classList.contains('delete-btn')) return;
+        selectMemo(memo.id);
+      });
+
+      li.querySelector('.delete-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteMemo(memo.id);
+      });
+
+      list.appendChild(li);
+    });
+
+    count.textContent = `메모 ${filtered.length}개`;
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+  }
+
+  function selectMemo(id) {
+    currentId = id;
+    const memo = memos.find(m => m.id === id);
+    if (!memo) return;
+
+    document.getElementById('empty-state').style.display = 'none';
+    const form = document.getElementById('editor-form');
+    form.style.display = 'flex';
+
+    document.getElementById('memo-title-input').value = memo.title;
+    document.getElementById('memo-body').value = memo.body;
+
+    renderList(document.getElementById('search-input').value);
+  }
+
+  function newMemo() {
+    const memo = {
+      id: generateId(),
+      title: '',
+      body: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    memos.unshift(memo);
+    saveMemos();
+    selectMemo(memo.id);
+  }
+
+  function saveCurrent() {
+    if (!currentId) return;
+    const idx = memos.findIndex(m => m.id === currentId);
+    if (idx === -1) return;
+
+    const title = document.getElementById('memo-title-input').value.trim();
+    const body = document.getElementById('memo-body').value;
+
+    memos[idx].title = title;
+    memos[idx].body = body;
+    memos[idx].updatedAt = Date.now();
+
+    // Move to top
+    const [updated] = memos.splice(idx, 1);
+    memos.unshift(updated);
+
+    saveMemos();
+    renderList(document.getElementById('search-input').value);
+    showToast('저장되었습니다');
+  }
+
+  function deleteMemo(id) {
+    if (!confirm('이 메모를 삭제할까요?')) return;
+    memos = memos.filter(m => m.id !== id);
+    saveMemos();
+
+    if (currentId === id) {
+      currentId = null;
+      document.getElementById('empty-state').style.display = 'flex';
+      document.getElementById('editor-form').style.display = 'none';
+    }
+
+    renderList(document.getElementById('search-input').value);
+    showToast('삭제되었습니다');
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // Auto-save on typing (debounced)
+  let autoSaveTimer;
+  function debouncedSave() {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(saveCurrent, 1000);
+  }
+
+  // Event listeners
+  document.getElementById('new-btn').addEventListener('click', newMemo);
+  document.getElementById('save-btn').addEventListener('click', saveCurrent);
+
+  document.getElementById('memo-title-input').addEventListener('input', debouncedSave);
+  document.getElementById('memo-body').addEventListener('input', debouncedSave);
+
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    renderList(e.target.value);
+  });
+
+  // Ctrl+S / Cmd+S to save
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault();
+      saveCurrent();
+    }
+  });
+
+  // Init
+  loadMemos();
+  renderList();
+</script>
+</body>
+</html>
